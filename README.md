@@ -4,8 +4,8 @@
 
 Navigate 50+ skills, search by keyword, and autonomously acquire new capabilities from [ClawHub](https://clawhub.com) without human intervention.
 
-[![npm version](https://img.shields.io/npm/v/skill-manager.svg)](https://www.npmjs.com/package/skill-manager)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![GitHub](https://img.shields.io/badge/GitHub-mantas--glitch%2Fskill--manager-blue)](https://github.com/mantas-glitch/skill-manager)
 
 ---
 
@@ -24,14 +24,23 @@ skill-manager is the **missing navigation layer** for OpenClaw's skill ecosystem
 
 ## 📦 Installation
 
+### From GitHub (current)
+
 ```bash
+npm install -g https://github.com/mantas-glitch/skill-manager
+```
+
+### From npm (coming soon)
+
+```bash
+# After publishing to npm
 npm install -g skill-manager
 ```
 
-Or run without installing:
+### Run without installing
 
 ```bash
-npx skill-manager [command]
+npx github:mantas-glitch/skill-manager [command]
 ```
 
 ---
@@ -598,15 +607,14 @@ Powered by [ClawHub](https://clawhub.com) for skill discovery.
 - **OpenClaw:** https://openclaw.ai
 - **ClawHub:** https://clawhub.com
 - **GitHub:** https://github.com/mantas-glitch/skill-manager
-- **npm:** https://www.npmjs.com/package/skill-manager
 
 ---
 
 ## 🎬 Quick Demo
 
 ```bash
-# Install
-npm install -g skill-manager
+# Install from GitHub
+npm install -g https://github.com/mantas-glitch/skill-manager
 
 # Explore installed skills
 skill-manager list
