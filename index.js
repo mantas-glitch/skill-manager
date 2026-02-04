@@ -138,36 +138,60 @@ function searchSkills(query, options = {}) {
 // Search ClawHub online
 function searchOnline(query, options = {}) {
   try {
-    const result = execSync(`clawhub search "${query}" --json`, {
+    const result = execSync(`clawhub search "${query}" --limit 10`, {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe']
     });
     
-    const data = JSON.parse(result);
+    // Parse clawhub text output format:
+    // skill-name v1.0.0  Description  (score)
+    const lines = result.split('\n').filter(l => l.trim() && !l.includes('Searching'));
     
-    if (!data.skills || data.skills.length === 0) {
+    if (lines.length === 0) {
       console.log(`❌ No skills found on ClawHub matching: "${query}"\n`);
-      return;
+      return [];
     }
     
-    console.log(`🌐 Found ${data.skills.length} skill(s) on ClawHub:\n`);
+    const skills = lines.map(line => {
+      // Parse: "skill-name v1.0.0  Description  (score)"
+      const match = line.match(/^([a-z0-9-]+)\s+v([\d.]+)\s+(.+?)\s+\(([\d.]+)\)/);
+      if (match) {
+        return {
+          id: match[1],
+          version: match[2],
+          description: match[3].trim(),
+          score: parseFloat(match[4])
+        };
+      }
+      return null;
+    }).filter(Boolean);
     
-    data.skills.forEach((skill, i) => {
-      console.log(`${i + 1}. ${skill.name} (${skill.id})`);
+    if (skills.length === 0) {
+      console.log(`❌ No skills found on ClawHub matching: "${query}"\n`);
+      return [];
+    }
+    
+    console.log(`🌐 Found ${skills.length} skill(s) on ClawHub:\n`);
+    
+    skills.forEach((skill, i) => {
+      console.log(`${i + 1}. ${skill.id} v${skill.version}`);
       console.log(`   ${skill.description}`);
-      console.log(`   Author: ${skill.author} | Downloads: ${skill.downloads}`);
+      console.log(`   Relevance: ${(skill.score * 100).toFixed(1)}%`);
       if (options.install) {
         console.log(`   Install: skill-manager install ${skill.id}`);
       }
       console.log('');
     });
     
-    if (!options.install && data.skills.length > 0) {
+    if (!options.install && skills.length > 0) {
       console.log(`To install: skill-manager install <skill-id>\n`);
     }
+    
+    return skills;
   } catch (err) {
     console.error(`\n⚠️  ClawHub search failed: ${err.message}`);
     console.error(`Is clawhub CLI installed? npm install -g clawhub\n`);
+    return [];
   }
 }
 
@@ -223,23 +247,42 @@ function autoDiscover(query, options = {}) {
   console.log(`🌐 Searching ClawHub...\n`);
   
   try {
-    const result = execSync(`clawhub search "${query}" --json`, {
+    const result = execSync(`clawhub search "${query}" --limit 5`, {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe']
     });
     
-    const data = JSON.parse(result);
+    // Parse clawhub text output
+    const lines = result.split('\n').filter(l => l.trim() && !l.includes('Searching'));
     
-    if (!data.skills || data.skills.length === 0) {
+    if (lines.length === 0) {
       console.log(`❌ No skills found for: "${query}"\n`);
       return [];
     }
     
-    const topSkill = data.skills[0];
+    const skills = lines.map(line => {
+      const match = line.match(/^([a-z0-9-]+)\s+v([\d.]+)\s+(.+?)\s+\(([\d.]+)\)/);
+      if (match) {
+        return {
+          id: match[1],
+          version: match[2],
+          description: match[3].trim(),
+          score: parseFloat(match[4])
+        };
+      }
+      return null;
+    }).filter(Boolean);
     
-    console.log(`🎯 Best match: ${topSkill.name} (${topSkill.id})`);
+    if (skills.length === 0) {
+      console.log(`❌ No skills found for: "${query}"\n`);
+      return [];
+    }
+    
+    const topSkill = skills[0];
+    
+    console.log(`🎯 Best match: ${topSkill.id} v${topSkill.version}`);
     console.log(`   ${topSkill.description}`);
-    console.log(`   Author: ${topSkill.author} | Downloads: ${topSkill.downloads}\n`);
+    console.log(`   Relevance: ${(topSkill.score * 100).toFixed(1)}%\n`);
     
     // Step 3: Auto-install if requested
     if (options.autoInstall) {
@@ -248,7 +291,16 @@ function autoDiscover(query, options = {}) {
       return [topSkill];
     } else {
       console.log(`To install: skill-manager install ${topSkill.id}\n`);
-      return data.skills;
+      
+      if (skills.length > 1) {
+        console.log(`Other matches:`);
+        skills.slice(1).forEach((skill, i) => {
+          console.log(`  ${i + 2}. ${skill.id} v${skill.version} (${(skill.score * 100).toFixed(1)}%)`);
+        });
+        console.log('');
+      }
+      
+      return skills;
     }
   } catch (err) {
     console.error(`\n⚠️  ClawHub search failed: ${err.message}`);
