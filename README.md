@@ -28,11 +28,10 @@ skill-manager is the **missing navigation layer** for OpenClaw's skill ecosystem
 npm install -g skill-manager
 ```
 
-Or run directly:
+Or run without installing:
 
 ```bash
-cd ~/projects/openclaw/tools/skill-manager
-node index.js [command]
+npx skill-manager [command]
 ```
 
 ---
