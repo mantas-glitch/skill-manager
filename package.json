@@ -1,0 +1,16 @@
+{
+  "name": "skill-manager",
+  "version": "1.0.0",
+  "description": "Browse, search, and manage OpenClaw skills. Navigate 50+ skills easily.",
+  "main": "index.js",
+  "bin": {
+    "skill-manager": "./index.js"
+  },
+  "scripts": {
+    "test": "node index.js list --compact"
+  },
+  "keywords": ["openclaw", "skills", "cli", "search", "documentation"],
+  "author": "Mantas Matuzas",
+  "license": "MIT",
+  "type": "commonjs"
+}
