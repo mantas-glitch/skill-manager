@@ -99,7 +99,7 @@ function listSkills(options = {}) {
   });
 }
 
-// Search skills
+// Search skills locally
 function searchSkills(query, options = {}) {
   const skills = getSkills();
   const lowerQuery = query.toLowerCase();
@@ -110,11 +110,18 @@ function searchSkills(query, options = {}) {
   });
   
   if (matches.length === 0) {
-    console.log(`\n❌ No skills found matching: "${query}"\n`);
+    console.log(`\n❌ No local skills found matching: "${query}"\n`);
+    
+    if (options.online) {
+      console.log(`🌐 Searching ClawHub...\n`);
+      searchOnline(query, options);
+    } else {
+      console.log(`Try: skill-manager search "${query}" --online\n`);
+    }
     return;
   }
   
-  console.log(`\n🔍 Found ${matches.length} skill(s) matching "${query}":\n`);
+  console.log(`\n🔍 Found ${matches.length} local skill(s) matching "${query}":\n`);
   
   matches.forEach((skill, i) => {
     console.log(`${i + 1}. ${skill.name} (${skill.id})`);
@@ -126,6 +133,128 @@ function searchSkills(query, options = {}) {
     }
     console.log('');
   });
+}
+
+// Search ClawHub online
+function searchOnline(query, options = {}) {
+  try {
+    const result = execSync(`clawhub search "${query}" --json`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    
+    const data = JSON.parse(result);
+    
+    if (!data.skills || data.skills.length === 0) {
+      console.log(`❌ No skills found on ClawHub matching: "${query}"\n`);
+      return;
+    }
+    
+    console.log(`🌐 Found ${data.skills.length} skill(s) on ClawHub:\n`);
+    
+    data.skills.forEach((skill, i) => {
+      console.log(`${i + 1}. ${skill.name} (${skill.id})`);
+      console.log(`   ${skill.description}`);
+      console.log(`   Author: ${skill.author} | Downloads: ${skill.downloads}`);
+      if (options.install) {
+        console.log(`   Install: skill-manager install ${skill.id}`);
+      }
+      console.log('');
+    });
+    
+    if (!options.install && data.skills.length > 0) {
+      console.log(`To install: skill-manager install <skill-id>\n`);
+    }
+  } catch (err) {
+    console.error(`\n⚠️  ClawHub search failed: ${err.message}`);
+    console.error(`Is clawhub CLI installed? npm install -g clawhub\n`);
+  }
+}
+
+// Install skill from ClawHub
+function installSkill(skillId, options = {}) {
+  console.log(`\n📥 Installing ${skillId} from ClawHub...\n`);
+  
+  try {
+    execSync(`clawhub install ${skillId}`, {
+      encoding: 'utf8',
+      stdio: 'inherit'
+    });
+    
+    console.log(`\n✅ ${skillId} installed successfully!\n`);
+    
+    if (options.show) {
+      setTimeout(() => {
+        showSkill(skillId, options);
+      }, 500);
+    }
+  } catch (err) {
+    console.error(`\n❌ Installation failed: ${err.message}\n`);
+    process.exit(1);
+  }
+}
+
+// Auto-discover: search locally, then online, then install
+function autoDiscover(query, options = {}) {
+  console.log(`\n🔍 Auto-discovering skill for: "${query}"\n`);
+  
+  // Step 1: Search locally
+  const skills = getSkills();
+  const lowerQuery = query.toLowerCase();
+  
+  const localMatches = skills.filter(skill => {
+    const searchText = `${skill.id} ${skill.name} ${skill.description}`.toLowerCase();
+    return searchText.includes(lowerQuery);
+  });
+  
+  if (localMatches.length > 0) {
+    console.log(`✅ Found locally installed skill(s):\n`);
+    localMatches.forEach((skill, i) => {
+      console.log(`${i + 1}. ${skill.name} (${skill.id})`);
+      console.log(`   ${skill.description}\n`);
+    });
+    
+    if (!options.forceOnline) {
+      return localMatches;
+    }
+  }
+  
+  // Step 2: Search ClawHub
+  console.log(`🌐 Searching ClawHub...\n`);
+  
+  try {
+    const result = execSync(`clawhub search "${query}" --json`, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    
+    const data = JSON.parse(result);
+    
+    if (!data.skills || data.skills.length === 0) {
+      console.log(`❌ No skills found for: "${query}"\n`);
+      return [];
+    }
+    
+    const topSkill = data.skills[0];
+    
+    console.log(`🎯 Best match: ${topSkill.name} (${topSkill.id})`);
+    console.log(`   ${topSkill.description}`);
+    console.log(`   Author: ${topSkill.author} | Downloads: ${topSkill.downloads}\n`);
+    
+    // Step 3: Auto-install if requested
+    if (options.autoInstall) {
+      console.log(`📥 Auto-installing ${topSkill.id}...\n`);
+      installSkill(topSkill.id, { show: true });
+      return [topSkill];
+    } else {
+      console.log(`To install: skill-manager install ${topSkill.id}\n`);
+      return data.skills;
+    }
+  } catch (err) {
+    console.error(`\n⚠️  ClawHub search failed: ${err.message}`);
+    console.error(`Is clawhub CLI installed? npm install -g clawhub\n`);
+    return [];
+  }
 }
 
 // Show skill details
@@ -173,6 +302,8 @@ Commands:
   list                     List all installed skills
   search <query>           Search skills by keyword
   show <skill-id>          Show skill details
+  install <skill-id>       Install skill from ClawHub
+  discover <query>         Auto-discover and optionally install skill
   count                    Show skill count
   paths                    List skill paths
 
@@ -180,14 +311,23 @@ Options:
   --compact                Compact list (IDs only)
   --full                   Show full SKILL.md content
   --paths                  Show file paths
+  --online                 Search ClawHub when no local matches
+  --auto-install           Auto-install best match from ClawHub
   --help, -h               Show this help
 
 Examples:
+  # Local operations
   skill-manager list
   skill-manager search notion
-  skill-manager show notion-tasks
   skill-manager show github --full
-  skill-manager list --paths
+
+  # Online discovery
+  skill-manager search "email parser" --online
+  skill-manager install kie-ai
+  
+  # Auto-discover (search locally, then online)
+  skill-manager discover "video generation"
+  skill-manager discover "email" --auto-install
 
 Skills directory: ${SKILLS_DIR}
 `);
@@ -198,7 +338,12 @@ const command = args[0];
 const options = {
   compact: args.includes('--compact'),
   full: args.includes('--full'),
-  showPaths: args.includes('--paths')
+  showPaths: args.includes('--paths'),
+  online: args.includes('--online'),
+  autoInstall: args.includes('--auto-install'),
+  show: args.includes('--show'),
+  forceOnline: args.includes('--force-online'),
+  install: true
 };
 
 try {
@@ -221,6 +366,22 @@ try {
         process.exit(1);
       }
       showSkill(args[1], options);
+      break;
+      
+    case 'install':
+      if (!args[1]) {
+        console.error('Error: skill ID required');
+        process.exit(1);
+      }
+      installSkill(args[1], options);
+      break;
+      
+    case 'discover':
+      if (!args[1]) {
+        console.error('Error: search query required');
+        process.exit(1);
+      }
+      autoDiscover(args[1], options);
       break;
       
     case 'count':

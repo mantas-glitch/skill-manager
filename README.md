@@ -5,8 +5,10 @@ Browse, search, and manage OpenClaw skills. Navigate 50+ skills easily.
 ## What It Does
 
 - 📚 List all installed skills
-- 🔍 Search skills by keyword
+- 🔍 Search skills locally or on ClawHub
 - 📖 Show skill documentation
+- 📥 Install skills from ClawHub
+- 🤖 Auto-discover and install missing skills
 - 📊 Count installed skills
 - 🗺️  Find skill file paths
 
@@ -75,7 +77,46 @@ skill-manager paths
 # Shows all skills with file system locations
 ```
 
+### Search Online (ClawHub)
+
+```bash
+# Search local first, then ClawHub if not found
+skill-manager search "email parser" --online
+
+# Search only ClawHub
+skill-manager discover "video generation"
+```
+
+### Install from ClawHub
+
+```bash
+# Install specific skill
+skill-manager install kie-ai
+
+# Auto-discover and install
+skill-manager discover "email automation" --auto-install
+```
+
+### Auto-Discovery Workflow
+
+```bash
+# Agent needs email parsing
+skill-manager discover "email parser"
+
+# Output:
+# 1. Searches locally first
+# 2. If not found, searches ClawHub
+# 3. Shows best matches
+# 4. Optionally auto-installs with --auto-install
+
+# Full autonomous mode
+skill-manager discover "stripe integration" --auto-install
+# Finds best match on ClawHub, installs it, shows docs
+```
+
 ## Examples
+
+### Basic Usage
 
 ```bash
 # Browse all skills
@@ -92,6 +133,40 @@ skill-manager show pr-reviewer --full
 
 # How many skills installed?
 skill-manager count
+```
+
+### Autonomous Agent Scenarios
+
+**Scenario 1:** Agent needs video generation
+```bash
+skill-manager discover "video generation"
+# → Found locally: kie-ai, ugc-pipeline
+# → Use immediately
+```
+
+**Scenario 2:** Agent needs Airtable integration (not installed)
+```bash
+skill-manager discover "airtable" --auto-install
+# → Not found locally
+# → Search ClawHub → Found: airtable-api
+# → Auto-install
+# → Ready to use
+```
+
+**Scenario 3:** Agent uncertain about skill name
+```bash
+skill-manager search "calendar" --online
+# → Search local + ClawHub
+# → Shows all matches
+# → Agent picks best one
+```
+
+**Scenario 4:** Full autonomous mode
+```bash
+# Agent gets task: "Send invoice via Stripe"
+skill-manager discover "stripe" --auto-install
+# → Auto-discovers, installs, ready to use
+# → Zero human intervention
 ```
 
 ## Output Examples
@@ -181,18 +256,44 @@ skill-manager paths
 skill-manager list --compact
 ```
 
+## Autonomous Agent Workflow
+
+**Problem:** Agent needs a skill but doesn't know if it's installed.
+
+**Solution:** Auto-discovery pipeline
+
+```bash
+# Agent needs to send emails
+skill-manager discover "email"
+
+# 1. Search locally → Found: email skill
+# 2. Use it immediately
+
+# Agent needs Stripe integration
+skill-manager discover "stripe payment" --auto-install
+
+# 1. Search locally → Not found
+# 2. Search ClawHub → Found: stripe-api skill
+# 3. Auto-install
+# 4. Use it immediately
+```
+
+**Key benefit:** Agents can autonomously discover and install skills without human intervention.
+
 ## Why This Tool
 
 With 50+ skills in OpenClaw, it's hard to:
 - Remember what's installed
 - Find the right skill for a task
 - Quickly check skill documentation
+- Know what skills exist in ClawHub
 
 skill-manager solves this by providing instant access to:
-- Skill catalog
-- Search functionality
+- Local skill catalog
+- ClawHub search
+- Auto-installation
 - Documentation lookup
-- Path discovery
+- Autonomous discovery
 
 ## Integration with OpenClaw
 
